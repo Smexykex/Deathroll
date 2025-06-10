@@ -1,0 +1,21 @@
+{
+    "users": [
+        {
+            "username": "Smexykex",
+            "wins": 0,
+            "losses": 0
+        },
+        {
+            "username": "Varray",
+            "wins": 0,
+            "losses": 0
+        },
+        {
+            "username": "Goracove",
+            "wins": 0,
+            "losses": 0
+        }
+    ],
+    "lastRoll": "",
+    "currentGame": []
+}

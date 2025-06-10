@@ -6,14 +6,7 @@ import {
 
 import fs from 'fs';
 
-type User = {
-    username: string;
-    count: number;
-};
-
-type LossCount = {
-    users: Array<User>;
-};
+import { User, GameData } from "../types";
 
 const option = new SlashCommandIntegerOption()
     .setName("upper")
@@ -27,41 +20,74 @@ export const data = new SlashCommandBuilder()
     .addIntegerOption(option);
 
 export async function execute(interaction:CommandInteraction) {
-    if (interaction.isChatInputCommand()) {
-        const upperRange: number = interaction.options.getInteger("upper") as number;
-        const result: number = Math.floor(Math.random() * upperRange + 1);
 
-        if (result == 1) {
-            let importedUsers: LossCount = require('../../losses.json');
+    if (!interaction.isChatInputCommand()) {
+        return;
+    }
 
-            const interactionUser = interaction.user.displayName;
+    const interactionUser = interaction.user.displayName;
+    let importedData: GameData = require('../../gameData.json');
+
+    importedData.lastRoll = interactionUser;
+
+    const upperRange: number = interaction.options.getInteger("upper") as number;
+    const result: number = Math.floor(Math.random() * upperRange + 1);
+
+    // TODO: Check if interactionUser is in the current game
+    // TODO: Have support for more games
+    if (result == 1 && importedData.currentGame.length == 2) {
+
+        const nameOfWinner = importedData.currentGame[0] == interactionUser 
+        ? importedData.currentGame[1] 
+        : importedData.currentGame[0];
+
+        const indexOfWinner = importedData
+        .users
+        .findIndex((currentUser) => currentUser.username == nameOfWinner);
+
+        if (indexOfWinner != -1) {
+            console.log(importedData.users[indexOfWinner]);
+            importedData.users[indexOfWinner].wins++;
+            console.log(importedData.users[indexOfWinner]);
+        } else {
             const newUser: User = {
                 username: interactionUser,
-                count: 0
+                wins: 1,
+                losses: 0
             };
 
-            const indexOfUser = importedUsers
-            .users
-            .findIndex((currentUser) => currentUser.username == interactionUser);
-
-            if (indexOfUser != -1) {
-                console.log(importedUsers.users[indexOfUser]);
-                importedUsers.users[indexOfUser].count++;
-                console.log(importedUsers.users[indexOfUser]);
-            } else {
-                importedUsers.users[importedUsers.users.length] = newUser;
-            }
-
-            const newUsers = JSON.stringify(importedUsers);
-            fs.writeFile('./losses.json', newUsers, (err) => {
-                if (err) {
-                    console.log('Error writing file:', err);
-                } else {
-                    console.log('Successfully wrote file');
-                }
-            });
+            importedData.users[importedData.users.length] = newUser;
         }
 
-        return interaction.reply(result.toString());
+        const indexOfLosser = importedData
+        .users
+        .findIndex((currentUser) => currentUser.username == interactionUser);
+
+        if (indexOfLosser != -1) {
+            console.log(importedData.users[indexOfLosser]);
+            importedData.users[indexOfLosser].losses++;
+            console.log(importedData.users[indexOfLosser]);
+        } else {
+            const newUser: User = {
+                username: interactionUser,
+                wins: 0,
+                losses: 1
+            };
+
+            importedData.users[importedData.users.length] = newUser;
+        }
+
+        importedData.currentGame = []
     }
+
+    const newData = JSON.stringify(importedData);
+    fs.writeFile('./gameData.json', newData, (err) => {
+        if (err) {
+            console.log('Error writing file:', err);
+        } else {
+            console.log('Successfully wrote file');
+        }
+    });
+
+    return interaction.reply(result.toString());
 }
