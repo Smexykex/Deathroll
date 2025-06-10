@@ -1,7 +1,6 @@
 import {
     CommandInteraction,
     SlashCommandBuilder,
-    SlashCommandIntegerOption
 } from "discord.js";
 
 import fs from 'fs';
