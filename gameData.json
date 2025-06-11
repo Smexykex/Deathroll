@@ -3,19 +3,20 @@
         {
             "username": "Smexykex",
             "wins": 0,
-            "losses": 0
+            "losses": 0,
+            "totalMoney": 1000
         },
         {
             "username": "Varray",
             "wins": 0,
-            "losses": 0
+            "losses": 0,
+            "totalMoney": 1000
         },
         {
             "username": "Goracove",
             "wins": 0,
-            "losses": 0
+            "losses": 0,
+            "totalMoney": 1000
         }
-    ],
-    "lastRoll": "",
-    "currentGame": []
+    ]
 }

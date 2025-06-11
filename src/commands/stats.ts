@@ -1,4 +1,5 @@
-import { 
+import {
+	Client,
     CommandInteraction, 
     InteractionResponse, 
     SlashCommandBuilder, 
@@ -8,6 +9,7 @@ import {
 import axios from "axios";
 import { load } from "cheerio"
 
+import { CurrentGame } from "../types";
 
 const option = new SlashCommandStringOption()
     .setName("weapon")
@@ -19,7 +21,7 @@ export const data = new SlashCommandBuilder()
     .setDescription("Shows the stats of a weapon in Helldivers 2")
     .addStringOption(option);
 
-export async function execute(interaction: CommandInteraction) {
+export async function execute(client: Client, interaction:CommandInteraction, currentGame: CurrentGame) {
     
     if (!interaction.isChatInputCommand()) {
         return;

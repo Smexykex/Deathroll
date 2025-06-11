@@ -1,12 +1,13 @@
-import { 
-    CommandInteraction, 
-    SlashCommandBuilder, 
-    SlashCommandIntegerOption 
+import {
+    Client,
+    CommandInteraction,
+    SlashCommandBuilder,
+    SlashCommandIntegerOption
 } from "discord.js";
 
 import fs from 'fs';
 
-import { User, GameData } from "../types";
+import { User, GameData, CurrentGame } from "../types";
 
 const option = new SlashCommandIntegerOption()
     .setName("upper")
@@ -19,7 +20,7 @@ export const data = new SlashCommandBuilder()
     .setDescription("Rolls a number between 1 - n")
     .addIntegerOption(option);
 
-export async function execute(interaction:CommandInteraction) {
+export async function execute(client: Client, interaction: CommandInteraction, currentGame: CurrentGame) {
 
     if (!interaction.isChatInputCommand()) {
         return;
@@ -28,56 +29,37 @@ export async function execute(interaction:CommandInteraction) {
     const interactionUser = interaction.user.displayName;
     let importedData: GameData = require('../../gameData.json');
 
-    importedData.lastRoll = interactionUser;
-
     const upperRange: number = interaction.options.getInteger("upper") as number;
     const result: number = Math.floor(Math.random() * upperRange + 1);
 
     // TODO: Check if interactionUser is in the current game
     // TODO: Have support for more games
-    if (result == 1 && importedData.currentGame.length == 2) {
+    if (result == 1 &&
+        currentGame.players.length == 2 &&
+        currentGame.players.includes(interactionUser)) {
 
-        const nameOfWinner = importedData.currentGame[0] == interactionUser 
-        ? importedData.currentGame[1] 
-        : importedData.currentGame[0];
+        const nameOfWinner = currentGame.players[0] == interactionUser
+            ? currentGame.players[1]
+            : currentGame.players[0];
 
         const indexOfWinner = importedData
-        .users
-        .findIndex((currentUser) => currentUser.username == nameOfWinner);
+            .findIndex((currentUser) => currentUser.username == nameOfWinner);
 
-        if (indexOfWinner != -1) {
-            console.log(importedData.users[indexOfWinner]);
-            importedData.users[indexOfWinner].wins++;
-            console.log(importedData.users[indexOfWinner]);
-        } else {
-            const newUser: User = {
-                username: interactionUser,
-                wins: 1,
-                losses: 0
-            };
-
-            importedData.users[importedData.users.length] = newUser;
-        }
+        console.log(importedData[indexOfWinner]);
+        importedData[indexOfWinner].wins++;
+        importedData[indexOfWinner].totalMoney += currentGame.bet;
+        console.log(importedData[indexOfWinner]);
 
         const indexOfLosser = importedData
-        .users
-        .findIndex((currentUser) => currentUser.username == interactionUser);
+            .findIndex((currentUser) => currentUser.username == interactionUser);
 
-        if (indexOfLosser != -1) {
-            console.log(importedData.users[indexOfLosser]);
-            importedData.users[indexOfLosser].losses++;
-            console.log(importedData.users[indexOfLosser]);
-        } else {
-            const newUser: User = {
-                username: interactionUser,
-                wins: 0,
-                losses: 1
-            };
+        console.log(importedData[indexOfLosser]);
+        importedData[indexOfLosser].losses++;
+        importedData[indexOfLosser].totalMoney -= currentGame.bet;
+        console.log(importedData[indexOfLosser]);
 
-            importedData.users[importedData.users.length] = newUser;
-        }
-
-        importedData.currentGame = []
+        currentGame.players = new Array<string>;
+        currentGame.bet = 0;
     }
 
     const newData = JSON.stringify(importedData);
