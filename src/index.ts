@@ -1,4 +1,8 @@
-import { Client, GatewayIntentBits } from "discord.js";
+import { 
+    Client,
+    TextChannel, 
+    CommandInteraction, 
+    GatewayIntentBits } from "discord.js";
 import fs from "fs"; 
 
 import { config } from "./config";
@@ -17,7 +21,82 @@ const client = new Client({
 const currentGame: CurrentGame = {
     players: new Array<string>,
     bet: 0,
+    lastRoll: "",
 };
+
+let idleTimeout: ReturnType<typeof setTimeout> | null = null;
+let idleResolver: (() => void) | null = null;
+
+function onEdit(interaction: CommandInteraction) {
+    if (currentGame.players.length == 0) {
+        return;
+    }
+
+    if (idleTimeout != null) {
+        clearTimeout(idleTimeout);
+    }
+
+    // if we don’t have a pending promise, create one
+    if (!idleResolver) {
+        const idlePromise = new Promise<void>(res => { idleResolver = res });
+
+        idlePromise.then(() => {
+            idleResolver = null;
+    
+            let importedData: GameData = require('../../gameData.json');
+            
+            const indexOfWinner = importedData
+                .findIndex((currentUser) => 
+                    currentUser.username == currentGame.lastRoll);
+
+            console.log(importedData[indexOfWinner]);
+            importedData[indexOfWinner].wins++;
+            importedData[indexOfWinner].totalMoney += currentGame.bet;
+            console.log(importedData[indexOfWinner]);
+
+            const nameOfLosser = currentGame.players[0] == currentGame.lastRoll
+                ? currentGame.players[1]
+                : currentGame.players[0];
+            
+            const indexOfLosser = importedData
+                .findIndex((currentUser) => 
+                    currentUser.username == nameOfLosser);
+
+            console.log(importedData[indexOfLosser]);
+            importedData[indexOfLosser].losses++;
+            importedData[indexOfLosser].totalMoney -= currentGame.bet;
+            console.log(importedData[indexOfLosser]);
+
+            currentGame.players = new Array<string>;
+            currentGame.bet = 0;
+            currentGame.lastRoll = "";
+
+            const newData = JSON.stringify(importedData);
+            fs.writeFile('./gameData.json', newData, (err) => {
+                if (err) {
+                    console.log('Error writing file:', err);
+                } else {
+                    console.log('Successfully wrote file');
+                }
+            });
+
+            const channel = client.channels.cache.get("1315297608930955264") as TextChannel;
+            if (!channel) {
+                console.log("Channel not found!");
+                return;
+            }
+
+            channel.send(`${currentGame.lastRoll} wins by timeout`);
+        });
+    }
+
+    // schedule resolution in 30 s
+    idleTimeout = setTimeout(() => {
+        idleTimeout = null;
+        idleResolver?.();
+    }, 30_000);
+}
+
 
 client.once("ready", async () => {
     console.log("Bot is ready!");
@@ -36,15 +115,26 @@ client.on("interactionCreate", async (interaction) => {
         
         const { commandName } = interaction;
         if (commands[commandName as keyof typeof commands]) {
+
             commands[commandName as keyof typeof commands]
                 .execute(client, interaction, currentGame);
+
+            if (commands[commandName as keyof typeof commands].data.name == "roll") {
+                onEdit(interaction);
+            }
         }
     } else if (interaction.isButton() && interaction.customId === "button-join") {
 
-        let importedData: GameData = require('../../gameData.json');
-
         const interactionUser = interaction.user.username;
-        var interactionUserIndex = importedData
+        
+        if (interactionUser == currentGame.players[0]) {
+            return interaction.reply("You can't your own game silly!");
+        }
+
+        const importedData = require('../../gameData.json');
+        let users: GameData = importedData.users as GameData;
+
+        var interactionUserIndex = users
             .findIndex((currentUser) => currentUser.username == interactionUser);
     
         if (interactionUserIndex == -1) {
@@ -55,8 +145,8 @@ client.on("interactionCreate", async (interaction) => {
                 totalMoney: 1000
             };
             
-            importedData.push(newUser);
-            interactionUserIndex = importedData.length - 1;
+            users.push(newUser);
+            interactionUserIndex = users.length - 1;
 
             const newData = JSON.stringify(importedData);
             fs.writeFile('./gameData.json', newData, (err) => {
@@ -68,11 +158,12 @@ client.on("interactionCreate", async (interaction) => {
             });
         }
         
-        if (importedData[interactionUserIndex].totalMoney < currentGame.bet) {
+        if (users[interactionUserIndex].totalMoney < currentGame.bet) {
             return interaction.reply("You dont have that much money!");
         }
         
         currentGame.players.push(interaction.user.username)
+        console.log(currentGame);
 
         interaction.message.edit("Start game!");
         interaction.reply(`${interaction.user.username} joined the game`);

@@ -10,4 +10,5 @@ export type GameData = Array<User>;
 export type CurrentGame = {
     players: Array<string>;
     bet: number;
+    lastRoll: string;
 }

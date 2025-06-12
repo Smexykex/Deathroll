@@ -27,49 +27,56 @@ export async function execute(client: Client, interaction: CommandInteraction, c
     }
 
     const interactionUser = interaction.user.displayName;
-    let importedData: GameData = require('../../gameData.json');
+
+    if (currentGame.players.includes(interactionUser)) {
+        currentGame.lastRoll = interactionUser;        
+    }
 
     const upperRange: number = interaction.options.getInteger("upper") as number;
     const result: number = Math.floor(Math.random() * upperRange + 1);
-
+    
     // TODO: Check if interactionUser is in the current game
     // TODO: Have support for more games
     if (result == 1 &&
         currentGame.players.length == 2 &&
         currentGame.players.includes(interactionUser)) {
+        
+        const importedData = require('../../gameData.json');
+        let users: GameData = importedData.users as GameData;
 
         const nameOfWinner = currentGame.players[0] == interactionUser
             ? currentGame.players[1]
             : currentGame.players[0];
 
-        const indexOfWinner = importedData
+        const indexOfWinner = users
             .findIndex((currentUser) => currentUser.username == nameOfWinner);
 
-        console.log(importedData[indexOfWinner]);
-        importedData[indexOfWinner].wins++;
-        importedData[indexOfWinner].totalMoney += currentGame.bet;
-        console.log(importedData[indexOfWinner]);
+        console.log(users[indexOfWinner]);
+        users[indexOfWinner].wins++;
+        users[indexOfWinner].totalMoney += currentGame.bet;
+        console.log(users[indexOfWinner]);
 
-        const indexOfLosser = importedData
+        const indexOfLosser = users
             .findIndex((currentUser) => currentUser.username == interactionUser);
 
-        console.log(importedData[indexOfLosser]);
-        importedData[indexOfLosser].losses++;
-        importedData[indexOfLosser].totalMoney -= currentGame.bet;
-        console.log(importedData[indexOfLosser]);
+        console.log(users[indexOfLosser]);
+        users[indexOfLosser].losses++;
+        users[indexOfLosser].totalMoney -= currentGame.bet;
+        console.log(users[indexOfLosser]);
 
         currentGame.players = new Array<string>;
         currentGame.bet = 0;
-    }
+        currentGame.lastRoll = "";
 
-    const newData = JSON.stringify(importedData);
-    fs.writeFile('./gameData.json', newData, (err) => {
-        if (err) {
-            console.log('Error writing file:', err);
-        } else {
-            console.log('Successfully wrote file');
-        }
-    });
+        const newData = JSON.stringify(importedData);
+        fs.writeFile('./gameData.json', newData, (err) => {
+            if (err) {
+                console.log('Error writing file:', err);
+            } else {
+                console.log('Successfully wrote file');
+            }
+        });
+    }
 
     return interaction.reply(result.toString());
 }

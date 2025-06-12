@@ -27,8 +27,9 @@ const option = new SlashCommandIntegerOption()
     .setRequired(true);
 
 export const data = new SlashCommandBuilder()
-    .setName("join")
-    .setDescription("Creates a game of deathroll with a given bet");
+    .setName("start")
+    .setDescription("Creates a game of deathroll with a given bet")
+    .addIntegerOption(option);
     
 export async function execute(client: Client<boolean>, interaction: CommandInteraction, currentGame: CurrentGame) {
         
@@ -40,12 +41,13 @@ export async function execute(client: Client<boolean>, interaction: CommandInter
         return interaction.reply("A game is already in progress!");
     }
     
-    let importedData: GameData = require('../../gameData.json');
+    const importedData = require('../../gameData.json');
+    let users: GameData = importedData.users as GameData;
 
     const interactionUser = interaction.user.displayName;
     const bet = interaction.options.getInteger("upper") as number;
     
-    var interactionUserIndex = importedData
+    var interactionUserIndex = users
     .findIndex((currentUser) => currentUser.username == interactionUser);
     
     if (interactionUserIndex == -1) {
@@ -56,8 +58,8 @@ export async function execute(client: Client<boolean>, interaction: CommandInter
             totalMoney: 1000
         };
         
-        importedData.push(newUser);
-        interactionUserIndex = importedData.length - 1;
+        users.push(newUser);
+        interactionUserIndex = users.length - 1;
 
         const newData = JSON.stringify(importedData);
         fs.writeFile('./gameData.json', newData, (err) => {
@@ -69,7 +71,7 @@ export async function execute(client: Client<boolean>, interaction: CommandInter
         });
     }
     
-    if (importedData[interactionUserIndex].totalMoney < bet) {
+    if (users[interactionUserIndex].totalMoney < bet) {
         return interaction.reply("You dont have that much money!");
     }
     
