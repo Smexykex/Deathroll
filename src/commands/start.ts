@@ -97,6 +97,7 @@ export async function execute(client: Client<boolean>, interaction: CommandInter
     // await channel.send(messageObject);
     
     currentGame.players.push(interactionUser);
+    currentGame.bet = bet;
     interaction.reply({
         content: `${interactionUser} started a game with bet: ${bet}`, 
         components: [row] 

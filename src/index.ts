@@ -42,36 +42,41 @@ function onEdit(interaction: CommandInteraction) {
 
         idlePromise.then(() => {
             idleResolver = null;
-    
-            let importedData: GameData = require('../../gameData.json');
             
-            const indexOfWinner = importedData
+            if (currentGame.lastRoll == "") {
+                return;
+            }
+
+            let importedData = require('../gameData.json');
+            let users: GameData = importedData.users as GameData;
+            
+            const indexOfWinner = users
                 .findIndex((currentUser) => 
                     currentUser.username == currentGame.lastRoll);
 
-            console.log(importedData[indexOfWinner]);
-            importedData[indexOfWinner].wins++;
-            importedData[indexOfWinner].totalMoney += currentGame.bet;
-            console.log(importedData[indexOfWinner]);
+            console.log(users[indexOfWinner]);
+            users[indexOfWinner].wins++;
+            users[indexOfWinner].totalMoney += currentGame.bet;
+            console.log(users[indexOfWinner]);
 
             const nameOfLosser = currentGame.players[0] == currentGame.lastRoll
                 ? currentGame.players[1]
                 : currentGame.players[0];
             
-            const indexOfLosser = importedData
+            const indexOfLosser = users
                 .findIndex((currentUser) => 
                     currentUser.username == nameOfLosser);
 
-            console.log(importedData[indexOfLosser]);
-            importedData[indexOfLosser].losses++;
-            importedData[indexOfLosser].totalMoney -= currentGame.bet;
-            console.log(importedData[indexOfLosser]);
+            console.log(users[indexOfLosser]);
+            users[indexOfLosser].losses++;
+            users[indexOfLosser].totalMoney -= currentGame.bet;
+            console.log(users[indexOfLosser]);
 
             currentGame.players = new Array<string>;
             currentGame.bet = 0;
             currentGame.lastRoll = "";
 
-            const newData = JSON.stringify(importedData);
+            const newData = JSON.stringify(users);
             fs.writeFile('./gameData.json', newData, (err) => {
                 if (err) {
                     console.log('Error writing file:', err);
@@ -131,7 +136,7 @@ client.on("interactionCreate", async (interaction) => {
             return interaction.reply("You can't your own game silly!");
         }
 
-        const importedData = require('../../gameData.json');
+        const importedData = require('../gameData.json');
         let users: GameData = importedData.users as GameData;
 
         var interactionUserIndex = users
