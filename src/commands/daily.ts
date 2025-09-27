@@ -21,7 +21,7 @@ export async function execute(client: Client, interaction: CommandInteraction, c
     const importedData = require('../../gameData.json');
     let users: GameData = importedData.users as GameData;
 
-    const interactionUser = interaction.user.displayName;
+    const interactionUser = interaction.user.username;
     
     const indexOfUser = users.findIndex((currentUser) => currentUser.username == interactionUser);
     

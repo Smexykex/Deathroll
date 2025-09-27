@@ -26,7 +26,7 @@ export async function execute(client: Client, interaction: CommandInteraction, c
         return;
     }
 
-    const interactionUser = interaction.user.displayName;
+    const interactionUser = interaction.user.username;
 
     if (currentGame.players.includes(interactionUser)) {
         currentGame.lastRoll = interactionUser;        

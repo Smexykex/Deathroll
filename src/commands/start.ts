@@ -44,7 +44,7 @@ export async function execute(client: Client<boolean>, interaction: CommandInter
     const importedData = require('../../gameData.json');
     let users: GameData = importedData.users as GameData;
 
-    const interactionUser = interaction.user.displayName;
+    const interactionUser = interaction.user.username;
     const bet = interaction.options.getInteger("upper") as number;
     
     var interactionUserIndex = users

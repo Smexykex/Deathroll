@@ -171,7 +171,7 @@ client.on("interactionCreate", async (interaction) => {
         console.log(currentGame);
 
         interaction.message.edit("Start game!");
-        interaction.reply(`${interaction.user.username} joined the game`);
+        interaction.reply(`${interaction.user.displayName} joined the game`);
     }
 
 });
