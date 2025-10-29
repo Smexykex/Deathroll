@@ -1,11 +1,11 @@
-export type User = {
+export type GameUser = {
     username: string;
     wins: number;
     losses: number;
     totalMoney: number; 
 };
 
-export type GameData = Array<User>;
+export type GameData = Array<GameUser>;
 
 export type CurrentGame = {
     players: Array<string>;

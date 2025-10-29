@@ -21,9 +21,9 @@ export async function execute(client: Client, interaction: CommandInteraction, c
     const importedData = require('../../gameData.json');
     let users: GameData = importedData.users as GameData;
 
-    const interactionUser = interaction.user.username;
+    const interactionUser = interaction.user;
     
-    const indexOfUser = users.findIndex((currentUser) => currentUser.username == interactionUser);
+    const indexOfUser = users.findIndex((currentUser) => currentUser.username == interactionUser.username);
     
     users[indexOfUser].totalMoney += 500;
     
@@ -37,6 +37,6 @@ export async function execute(client: Client, interaction: CommandInteraction, c
     });
 
     return interaction.reply(
-        `${interactionUser} now has ${users[indexOfUser].totalMoney} coins`
+        `${interactionUser.displayName} now has ${users[indexOfUser].totalMoney} coins`
     );
 }

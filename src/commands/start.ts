@@ -17,7 +17,7 @@ import {
 
 import fs from 'fs';
 
-import { User, CurrentGame, GameData } from "../types";
+import { GameUser, CurrentGame, GameData } from "../types";
 import { stringify } from "querystring";
 
 const option = new SlashCommandIntegerOption()
@@ -51,7 +51,7 @@ export async function execute(client: Client<boolean>, interaction: CommandInter
     .findIndex((currentUser) => currentUser.username == interactionUser);
     
     if (interactionUserIndex == -1) {
-        const newUser: User = {
+        const newUser: GameUser = {
             username: interactionUser,
             wins: 0,
             losses: 0,

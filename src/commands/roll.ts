@@ -7,7 +7,7 @@ import {
 
 import fs from 'fs';
 
-import { User, GameData, CurrentGame } from "../types";
+import { GameUser, GameData, CurrentGame } from "../types";
 
 const option = new SlashCommandIntegerOption()
     .setName("upper")
@@ -26,10 +26,10 @@ export async function execute(client: Client, interaction: CommandInteraction, c
         return;
     }
 
-    const interactionUser = interaction.user.username;
+    const interactionUser = interaction.user;
 
-    if (currentGame.players.includes(interactionUser)) {
-        currentGame.lastRoll = interactionUser;        
+    if (currentGame.players.includes(interactionUser.username)) {
+        currentGame.lastRoll = interactionUser.username;        
     }
 
     const upperRange: number = interaction.options.getInteger("upper") as number;
@@ -39,12 +39,12 @@ export async function execute(client: Client, interaction: CommandInteraction, c
     // TODO: Have support for more games
     if (result == 1 &&
         currentGame.players.length == 2 &&
-        currentGame.players.includes(interactionUser)) {
+        currentGame.players.includes(interactionUser.username)) {
         
         const importedData = require('../../gameData.json');
         let users: GameData = importedData.users as GameData;
 
-        const nameOfWinner = currentGame.players[0] == interactionUser
+        const nameOfWinner = currentGame.players[0] == interactionUser.username
             ? currentGame.players[1]
             : currentGame.players[0];
 
@@ -57,7 +57,7 @@ export async function execute(client: Client, interaction: CommandInteraction, c
         console.log(users[indexOfWinner]);
 
         const indexOfLosser = users
-            .findIndex((currentUser) => currentUser.username == interactionUser);
+            .findIndex((currentUser) => currentUser.username == interactionUser.username);
 
         console.log(users[indexOfLosser]);
         users[indexOfLosser].losses++;

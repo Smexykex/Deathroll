@@ -8,7 +8,7 @@ import fs from "fs";
 import { config } from "./config";
 import { commands } from "./commands";
 import { deployCommands } from "./deploy-commands";
-import { CurrentGame, GameData, User } from "./types";
+import { CurrentGame, GameData, GameUser } from "./types";
 
 const client = new Client({
     intents: [
@@ -26,6 +26,50 @@ const currentGame: CurrentGame = {
 
 let idleTimeout: ReturnType<typeof setTimeout> | null = null;
 let idleResolver: (() => void) | null = null;
+
+function updatePlayers() {
+    let importedData = require('../gameData.json');
+    let users: GameData = importedData.users as GameData;
+    
+    const indexOfWinner = users
+        .findIndex((currentUser) => 
+            currentUser.username == currentGame.lastRoll);
+
+    console.log(users[indexOfWinner]);
+
+    users[indexOfWinner].wins++;
+    users[indexOfWinner].totalMoney += currentGame.bet;
+
+    console.log(users[indexOfWinner]);
+
+    const nameOfLosser = currentGame.players[0] == currentGame.lastRoll
+        ? currentGame.players[1]
+        : currentGame.players[0];
+    
+    const indexOfLosser = users
+        .findIndex((currentUser) => 
+            currentUser.username == nameOfLosser);
+
+    console.log(users[indexOfLosser]);
+
+    users[indexOfLosser].losses++;
+    users[indexOfLosser].totalMoney -= currentGame.bet;
+
+    console.log(users[indexOfLosser]);
+
+    currentGame.players = new Array<string>;
+    currentGame.bet = 0;
+    currentGame.lastRoll = "";
+
+    const newData = JSON.stringify(users);
+    fs.writeFile('./gameData.json', newData, (err) => {
+        if (err) {
+            console.log('Error writing file:', err);
+        } else {
+            console.log('Successfully wrote file');
+        }
+    });
+}
 
 function onEdit(interaction: CommandInteraction) {
     if (currentGame.players.length == 0) {
@@ -46,45 +90,10 @@ function onEdit(interaction: CommandInteraction) {
             if (currentGame.lastRoll == "") {
                 return;
             }
-
-            let importedData = require('../gameData.json');
-            let users: GameData = importedData.users as GameData;
             
-            const indexOfWinner = users
-                .findIndex((currentUser) => 
-                    currentUser.username == currentGame.lastRoll);
-
-            console.log(users[indexOfWinner]);
-            users[indexOfWinner].wins++;
-            users[indexOfWinner].totalMoney += currentGame.bet;
-            console.log(users[indexOfWinner]);
-
-            const nameOfLosser = currentGame.players[0] == currentGame.lastRoll
-                ? currentGame.players[1]
-                : currentGame.players[0];
+            updatePlayers();
             
-            const indexOfLosser = users
-                .findIndex((currentUser) => 
-                    currentUser.username == nameOfLosser);
-
-            console.log(users[indexOfLosser]);
-            users[indexOfLosser].losses++;
-            users[indexOfLosser].totalMoney -= currentGame.bet;
-            console.log(users[indexOfLosser]);
-
-            currentGame.players = new Array<string>;
-            currentGame.bet = 0;
-            currentGame.lastRoll = "";
-
-            const newData = JSON.stringify(users);
-            fs.writeFile('./gameData.json', newData, (err) => {
-                if (err) {
-                    console.log('Error writing file:', err);
-                } else {
-                    console.log('Successfully wrote file');
-                }
-            });
-
+            // Note: hard coded value
             const channel = client.channels.cache.get("1315297608930955264") as TextChannel;
             if (!channel) {
                 console.log("Channel not found!");
@@ -143,7 +152,7 @@ client.on("interactionCreate", async (interaction) => {
             .findIndex((currentUser) => currentUser.username == interactionUser);
     
         if (interactionUserIndex == -1) {
-            const newUser: User = {
+            const newUser: GameUser = {
                 username: interactionUser,
                 wins: 0,
                 losses: 0,
