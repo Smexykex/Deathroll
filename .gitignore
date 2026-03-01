@@ -1,3 +1,6 @@
 node_modules
-gameData.json
 .env
+*.txt
+
+# player information 
+gameData.json
